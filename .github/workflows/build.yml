@@ -1,0 +1,41 @@
+name: Build VST3 + Standalone (Windows)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DZDRIVE_BUILD_TESTS=ON
+
+      # Vérification rapide du noyau DSP (signaux synthétiques) avant la compilation JUCE, plus longue
+      - name: Build and run DSP tests
+        run: |
+          cmake --build build --config Release --target ZDriveDspTests
+          ./build/Release/ZDriveDspTests.exe
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target PlexisZDrive_VST3 --parallel
+
+      - name: Build Standalone
+        run: cmake --build build --config Release --target PlexisZDrive_Standalone --parallel
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLEXIS-ZDrive-VST3-Windows
+          path: build/PlexisZDrive_artefacts/Release/VST3/PLEXIS Z-Drive.vst3
+          if-no-files-found: error
+
+      - name: Upload Standalone
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLEXIS-ZDrive-Standalone-Windows
+          path: build/PlexisZDrive_artefacts/Release/Standalone/PLEXIS Z-Drive.exe
+          if-no-files-found: error
